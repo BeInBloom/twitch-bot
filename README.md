@@ -153,7 +153,7 @@ let commands = CommandPipeline::new(router)
 
 ### Command logging
 
-`CommandLogging` is installed globally around the command router in `bootstrap.rs`. It opens a `command` span with `name`, `args`, `author_id`, `author` and `role`, then logs `handling command` and `command pipeline finished` at `debug`. Nested access and unknown-command logs inherit this span and only add event-specific fields instead of repeating the author and command. For commands that reply, the finish event happens after the message sink completes. Handler errors and timeouts remain centralized in `Consumer`; plain-message, reward and technical SDK logs stay in their own components.
+`CommandLogging` is installed globally around the command router in `bootstrap.rs`. It opens a `command` span with `name`, `args`, `author_id`, `author` and `role`, then logs `handling command` and `command pipeline finished` at `trace`. Nested access and unknown-command logs inherit this span and only add event-specific fields instead of repeating the author and command. For commands that reply, the finish event happens after the message sink completes. Handler errors and timeouts remain centralized in `Consumer`; plain-message, reward and technical SDK logs stay in their own components.
 
 ### Adding a reward
 

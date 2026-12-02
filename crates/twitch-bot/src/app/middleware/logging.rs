@@ -1,4 +1,4 @@
-use tracing::{Instrument, debug, info_span};
+use tracing::{Instrument, info_span, trace};
 
 use crate::app::dispatch::{CommandFuture, CommandMiddleware, Next, request::CommandRequest};
 
@@ -17,9 +17,9 @@ impl CommandMiddleware for CommandLogging {
 
         Box::pin(
             async move {
-                debug!("handling command");
+                trace!("handling command");
                 let result = next.run(request).await;
-                debug!("command pipeline finished");
+                trace!("command pipeline finished");
                 result
             }
             .instrument(span),
@@ -41,6 +41,7 @@ mod tests {
     use crate::{
         app::{
             dispatch::{CommandPipeline, Handler},
+            handlers::commands::UnknownCommandHandler,
             middleware::RequireRole,
         },
         model::Role,
@@ -77,9 +78,16 @@ mod tests {
     }
 
     fn capture_logs(future: impl Future<Output = anyhow::Result<()>>) -> String {
+        capture_logs_at(tracing::Level::TRACE, future)
+    }
+
+    fn capture_logs_at(
+        level: tracing::Level,
+        future: impl Future<Output = anyhow::Result<()>>,
+    ) -> String {
         let buffer = Buffer::default();
         let subscriber = tracing_subscriber::fmt()
-            .with_max_level(tracing::Level::TRACE)
+            .with_max_level(level)
             .with_ansi(false)
             .without_time()
             .with_level(false)
@@ -150,5 +158,32 @@ mod tests {
                 "author_id=42",
             ],
         );
+    }
+
+    #[test]
+    fn unknown_command_produces_one_debug_event() {
+        let pipeline = CommandPipeline::new(UnknownCommandHandler).with(CommandLogging);
+        let logs = capture_logs_at(
+            tracing::Level::DEBUG,
+            pipeline.handle(CommandRequest::from_user(
+                "!some_command arg1 arg2",
+                "42",
+                Role::Moderator,
+            )),
+        );
+
+        assert_contains(
+            &logs,
+            &["ignoring unknown command", "name=\"some_command\""],
+        );
+        assert!(
+            !logs.contains("handling command"),
+            "unexpected logs:\n{logs}"
+        );
+        assert!(
+            !logs.contains("command pipeline finished"),
+            "unexpected logs:\n{logs}"
+        );
+        assert_eq!(logs.lines().count(), 1, "unexpected logs:\n{logs}");
     }
 }
