@@ -4,7 +4,7 @@ Twitch bot workspace in Rust with a small staged event pipeline:
 
 - Twitch EventSub is the input source
 - incoming SDK events are mapped into domain `Event`
-- `Event` is parsed into typed requests (`ChatRequest`, `CommandRequest`, `RewardRequest`) and dispatched statically with exhaustive `match`
+- `Event` is parsed into typed requests (`ChatRequest`, `CommandRequest`, `RewardRequest`) and dispatched through routers; command names are resolved through a registry
 - routers dispatch by stage
 - handlers execute bot behavior
 
@@ -84,8 +84,8 @@ flowchart TD
     R -->|RewardRedemption| RR[RewardRouter]
     CR -->|Plain| P[PlainMessageHandler]
     CR -->|Command| CMD[CommandRouter]
-    CMD -->|Music| MH[MusicHandler]
-    CMD -->|Skip| SH[SkipHandler]
+    CMD -->|!music| MH[MusicHandler]
+    CMD -->|!skip| SH[SkipHandler]
     CMD -->|Unknown| UC[UnknownCommandHandler]
     RR -->|Unknown| UR[UnknownRewardHandler]
     MH --> S[TwitchChatSink]
@@ -106,28 +106,24 @@ The runtime behavior currently implemented in code:
 - malformed EventSub messages are logged and skipped instead of dropping the connection; duplicate notifications are dropped by `message_id`; a revoked subscription drops the connection and is re-created on reconnect
 - chat sends check the HTTP status and Helix `is_sent`; on `401` the cached token is invalidated and the send is retried once
 
-### Static dispatch
+### Dispatch
 
-Every stage is a closed algebraic type, and every router is an exhaustive `match` over it:
+Event, chat and reward routing uses closed algebraic types and exhaustive `match`:
 
 - `Event` → `ChatMessage | RewardRedemption`
 - `ChatRequest` → `Plain | Command`
-- `Command` → `Music | Skip | Unknown(name)`
 - `Reward` → `Unknown(id)`
 
-Routers are generic over concrete handler types (`EventRouter<C, R>`, `CommandRouter<M, S, U>`, …), so the whole tree is built at compile time and there is no runtime registration or `dyn` dispatch. `Handler` is a native async trait.
-
-The domain is honest about what it does not know: unknown commands and rewards are explicit `Unknown` variants, not a hidden fallback.
+Command parsing produces a `Command` containing its name and whitespace-separated arguments, available through `name()` and `args()`. `CommandRouter` stores type-erased async handlers in a `HashMap` keyed by command name and sends unregistered names to `UnknownCommandHandler`. The map is built once at startup; command lookup uses dynamic dispatch, while the other routers remain generic over concrete handler types. `Handler` is a native async trait, with a boxed-future adapter for command handlers.
 
 Chat text is parsed, not validated: `Command: FromStr` either produces a `Command` or the message is a plain message. A command name must follow `!` immediately (`! music` is plain text).
 
 ### Adding a command
 
-1. add a variant to `Command` and its name to `Command::from_str`
-2. add a handler field to `CommandRouter` and a `match` arm
-3. pass the handler in `bootstrap.rs`
+1. implement `Handler<CommandRequest>` and export the handler from `handlers/commands/mod.rs`
+2. add `.register("name", handler)` to the command router in `bootstrap.rs`
 
-The compiler points at every place that must change.
+The parser and `CommandRouter` do not need command-specific changes. Registering the same name twice panics at startup instead of silently replacing a handler.
 
 ### Adding a reward
 

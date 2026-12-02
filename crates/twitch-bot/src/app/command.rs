@@ -3,10 +3,19 @@ use std::str::FromStr;
 const COMMAND_PREFIX: char = '!';
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Command {
-    Music,
-    Skip,
-    Unknown(String),
+pub(crate) struct Command {
+    name: String,
+    args: Vec<String>,
+}
+
+impl Command {
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn args(&self) -> &[String] {
+        &self.args
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -17,16 +26,15 @@ impl FromStr for Command {
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         let rest = text.strip_prefix(COMMAND_PREFIX).ok_or(NotACommand)?;
-        let (name, _args) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+        let (name, args) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
 
         if name.is_empty() {
             return Err(NotACommand);
         }
 
-        Ok(match name {
-            "music" => Self::Music,
-            "skip" => Self::Skip,
-            unknown => Self::Unknown(unknown.to_owned()),
+        Ok(Self {
+            name: name.to_owned(),
+            args: args.split_whitespace().map(str::to_owned).collect(),
         })
     }
 }
@@ -35,18 +43,33 @@ impl FromStr for Command {
 mod tests {
     use super::*;
 
-    #[test]
-    fn parses_known_commands_ignoring_args() {
-        assert_eq!("!music".parse(), Ok(Command::Music));
-        assert_eq!("!skip please".parse(), Ok(Command::Skip));
+    fn command(name: &str, args: &[&str]) -> Command {
+        Command {
+            name: name.to_owned(),
+            args: args.iter().map(|arg| (*arg).to_owned()).collect(),
+        }
     }
 
     #[test]
-    fn keeps_unknown_command_name() {
+    fn parses_command_name_and_args() {
+        assert_eq!("!music".parse(), Ok(command("music", &[])));
         assert_eq!(
-            "!discord".parse(),
-            Ok(Command::Unknown("discord".to_owned()))
+            "!skip please now".parse(),
+            Ok(command("skip", &["please", "now"]))
         );
+    }
+
+    #[test]
+    fn splits_args_on_whitespace() {
+        assert_eq!(
+            "!say  hello\tworld\n".parse(),
+            Ok(command("say", &["hello", "world"]))
+        );
+    }
+
+    #[test]
+    fn keeps_any_command_name() {
+        assert_eq!("!discord".parse(), Ok(command("discord", &[])));
     }
 
     #[test]

@@ -48,11 +48,12 @@ pub(crate) async fn run() -> anyhow::Result<()> {
 
     let sender = TwitchChatSink::new(helix.clone(), auth.writer_id.as_str());
 
-    let commands = CommandRouter::new(
-        MusicHandler::new(sender.clone(), PlayerctlNowPlayingProvider),
-        SkipHandler::new(sender, PlayerctlSkipProvider),
-        UnknownCommandHandler,
-    );
+    let commands = CommandRouter::new(UnknownCommandHandler)
+        .register(
+            "music",
+            MusicHandler::new(sender.clone(), PlayerctlNowPlayingProvider),
+        )
+        .register("skip", SkipHandler::new(sender, PlayerctlSkipProvider));
     let chat = ChatRouter::new(PlainMessageHandler, commands);
     let rewards = RewardRouter::new(UnknownRewardHandler);
     let router = EventRouter::new(chat, rewards);
