@@ -23,7 +23,7 @@ pub(crate) enum SessionEnd {
 }
 
 pub(crate) struct Session {
-    ws: Box<WsStream>,
+    ws: WsStream,
     id: String,
     keepalive: Duration,
 }
@@ -31,8 +31,7 @@ pub(crate) struct Session {
 impl Session {
     pub async fn connect(url: &str) -> Result<Self, EventSubError> {
         info!("connecting to EventSub: {url}");
-        let (ws, _) = Box::pin(connect_async(url)).await?;
-        let mut ws = Box::new(ws);
+        let (mut ws, _) = Box::pin(connect_async(url)).await?;
 
         let welcome = wait_for_welcome(&mut ws).await?;
         info!("EventSub session established: {}", welcome.session_id);

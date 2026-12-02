@@ -12,6 +12,7 @@ use crate::{
         },
     },
     config::ConfigFile,
+    model::UserId,
     runtime::{self, Consumer},
 };
 use tracing::{debug, info};
@@ -46,7 +47,7 @@ pub(crate) async fn run() -> anyhow::Result<()> {
         .with_event_listener(log_token_event);
     let helix = HelixClient::new(auth.client_id.as_str(), tokens.into())?;
 
-    let sender = TwitchChatSink::new(helix.clone(), auth.writer_id.as_str());
+    let sender = TwitchChatSink::new(helix.clone(), UserId::from(auth.writer_id.as_str()));
 
     let commands = CommandRouter::new(UnknownCommandHandler)
         .register(

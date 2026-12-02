@@ -1,13 +1,15 @@
 use twitch_sdk::event::{self as twitch, Badge};
 
-use crate::model::{ChatMessage, ChatTarget, Event, RewardRedemption, Role, User};
+use crate::model::{
+    ChatMessage, ChatTarget, Event, RewardId, RewardRedemption, Role, User, UserId,
+};
 
 impl From<twitch::Event> for Event {
     fn from(event: twitch::Event) -> Self {
         match event {
-            twitch::Event::ChatMessage(message) => Self::ChatMessage(Box::new((*message).into())),
+            twitch::Event::ChatMessage(message) => Self::ChatMessage((*message).into()),
             twitch::Event::RewardRedemption(redemption) => {
-                Self::RewardRedemption(Box::new((*redemption).into()))
+                Self::RewardRedemption((*redemption).into())
             }
         }
     }
@@ -24,7 +26,7 @@ impl From<twitch::ChatMessage> for ChatMessage {
                 .unwrap_or_default(),
             author: message.chatter.into(),
             target: ChatTarget {
-                broadcaster_id: message.broadcaster.id,
+                broadcaster_id: UserId::from(message.broadcaster.id),
             },
             text: message.text,
         }
@@ -35,7 +37,7 @@ impl From<twitch::RewardRedemption> for RewardRedemption {
     fn from(redemption: twitch::RewardRedemption) -> Self {
         Self {
             user: redemption.user.into(),
-            reward_id: redemption.reward.id,
+            reward_id: RewardId::from(redemption.reward.id),
             reward_title: redemption.reward.title,
             cost: redemption.reward.cost,
             user_input: redemption.user_input,
@@ -46,7 +48,7 @@ impl From<twitch::RewardRedemption> for RewardRedemption {
 impl From<twitch::User> for User {
     fn from(user: twitch::User) -> Self {
         Self {
-            id: user.id,
+            id: UserId::from(user.id),
             display_name: user.display_name,
         }
     }

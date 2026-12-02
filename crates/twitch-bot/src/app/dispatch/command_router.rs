@@ -1,25 +1,6 @@
-use std::{
-    collections::{HashMap, hash_map::Entry},
-    future::Future,
-    pin::Pin,
-};
+use std::collections::{HashMap, hash_map::Entry};
 
-use crate::app::dispatch::{Handler, request::CommandRequest};
-
-type CommandFuture<'a> = Pin<Box<dyn Future<Output = anyhow::Result<()>> + Send + 'a>>;
-
-trait DynCommandHandler: Send + Sync {
-    fn handle_command(&self, request: CommandRequest) -> CommandFuture<'_>;
-}
-
-impl<H> DynCommandHandler for H
-where
-    H: Handler<CommandRequest>,
-{
-    fn handle_command(&self, request: CommandRequest) -> CommandFuture<'_> {
-        Box::pin(Handler::handle(self, request))
-    }
-}
+use crate::app::dispatch::{DynCommandHandler, Handler, request::CommandRequest};
 
 pub(crate) struct CommandRouter<U> {
     handlers: HashMap<String, Box<dyn DynCommandHandler>>,
