@@ -21,7 +21,8 @@ What the bot actually does today:
 - routes chat messages into:
   - plain messages
   - commands
-- supports two registered commands:
+- supports three registered commands:
+  - `!git`
   - `!music`
   - `!skip`
 - logs and ignores unknown commands
@@ -30,6 +31,7 @@ What the bot actually does today:
 
 Command behavior:
 
+- `!git` sends `GitHub: https://github.com/BeInBloom | Codeberg: https://codeberg.org/` to chat
 - `!music` calls `playerctl metadata` and sends `сейчас играет трек <artist> - <title>` to chat, or `сейчас ничего не играет` when no player is running
 - `!skip` calls `playerctl next` and sends `переключил трек` to chat
 
@@ -85,11 +87,13 @@ flowchart TD
     R -->|RewardRedemption| RR[RewardRouter]
     CR -->|Plain| P[PlainMessageHandler]
     CR -->|Command| CMD[CommandRouter]
+    CMD -->|!git| GH[GitHandler]
     CMD -->|!music| MH[MusicHandler]
     CMD -->|!skip| SH[SkipHandler]
     CMD -->|Unknown| UC[UnknownCommandHandler]
     RR -->|Unknown| UR[UnknownRewardHandler]
-    MH --> S[TwitchChatSink]
+    GH --> S[TwitchChatSink]
+    MH --> S
     SH --> S
 ```
 

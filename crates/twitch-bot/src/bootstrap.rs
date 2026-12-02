@@ -7,7 +7,7 @@ use crate::{
         dispatch::{ChatRouter, CommandPipeline, CommandRouter, EventRouter, RewardRouter},
         handlers::{
             PlainMessageHandler,
-            commands::{MusicHandler, SkipHandler, UnknownCommandHandler},
+            commands::{GitHandler, MusicHandler, SkipHandler, UnknownCommandHandler},
             rewards::UnknownRewardHandler,
         },
         middleware::CommandLogging,
@@ -51,6 +51,7 @@ pub(crate) async fn run() -> anyhow::Result<()> {
     let sender = TwitchChatSink::new(helix.clone(), UserId::from(auth.writer_id.as_str()));
 
     let commands = CommandRouter::new(UnknownCommandHandler)
+        .register("git", GitHandler::new(sender.clone()))
         .register(
             "music",
             MusicHandler::new(sender.clone(), PlayerctlNowPlayingProvider),
