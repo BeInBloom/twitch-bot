@@ -33,7 +33,7 @@ Command behavior:
 
 - `!git` sends `GitHub: https://github.com/BeInBloom | Codeberg: https://codeberg.org/` to chat
 - `!music` calls `playerctl metadata` and sends `сейчас играет трек <artist> - <title>` to chat, or `сейчас ничего не играет` when no player is running
-- `!skip` calls `playerctl next` and sends `переключил трек` to chat
+- `!skip` calls `playerctl next` and sends `переключил трек` to chat; only VIPs, moderators, and the broadcaster can run it
 
 ## Workspace layout
 
@@ -137,9 +137,9 @@ The parser and `CommandRouter` do not need command-specific changes. Registering
 Access middleware can be applied at either level:
 
 ```rust
-// Only moderators and the broadcaster can run !skip.
+// Only VIPs, moderators, and the broadcaster can run !skip.
 let skip = CommandPipeline::new(SkipHandler::new(...))
-    .with(RequireRole::new(Role::Moderator));
+    .with(RequireRole::new(Role::Vip));
 
 let router = CommandRouter::new(UnknownCommandHandler)
     .register("music", MusicHandler::new(...))
@@ -153,7 +153,7 @@ let commands = CommandPipeline::new(router)
     ]));
 ```
 
-`RequireRole` uses the ordered hierarchy `Viewer < Subscriber < Vip < Moderator < Broadcaster` and allows the selected role or any higher role. `RequireUsers` compares stable Twitch user IDs, not display names, so a separate instance can represent a custom group. Multiple access middleware combine with logical AND. Access denials are logged at `debug` and do not send a chat response. Rules are currently wired in `bootstrap.rs`; the built-in commands remain public until access middleware is added there.
+`RequireRole` uses the ordered hierarchy `Viewer < Subscriber < Vip < Moderator < Broadcaster` and allows the selected role or any higher role. `RequireUsers` compares stable Twitch user IDs, not display names, so a separate instance can represent a custom group. Multiple access middleware combine with logical AND. Access denials are logged at `debug` and do not send a chat response. Rules are wired in `bootstrap.rs`; `!skip` currently requires `Role::Vip`, while the other built-in commands remain public.
 
 ### Command logging
 

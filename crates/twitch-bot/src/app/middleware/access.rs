@@ -85,16 +85,22 @@ mod tests {
         let pipeline = CommandPipeline::new(RecordingHandler {
             calls: calls.clone(),
         })
-        .with(RequireRole::new(Role::Moderator));
+        .with(RequireRole::new(Role::Vip));
 
-        for role in [Role::Viewer, Role::Moderator, Role::Broadcaster] {
+        for role in [
+            Role::Viewer,
+            Role::Subscriber,
+            Role::Vip,
+            Role::Moderator,
+            Role::Broadcaster,
+        ] {
             pipeline
                 .handle(CommandRequest::from_user("!skip", "1", role))
                 .await
                 .unwrap();
         }
 
-        assert_eq!(*calls.lock().unwrap(), ["handled", "handled"]);
+        assert_eq!(*calls.lock().unwrap(), ["handled", "handled", "handled"]);
     }
 
     #[tokio::test]

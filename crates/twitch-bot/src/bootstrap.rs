@@ -10,10 +10,10 @@ use crate::{
             commands::{GitHandler, MusicHandler, SkipHandler, UnknownCommandHandler},
             rewards::UnknownRewardHandler,
         },
-        middleware::CommandLogging,
+        middleware::{CommandLogging, RequireRole},
     },
     config::ConfigFile,
-    model::UserId,
+    model::{Role, UserId},
     runtime::{self, Consumer},
 };
 use tracing::{debug, info};
@@ -56,7 +56,11 @@ pub(crate) async fn run() -> anyhow::Result<()> {
             "music",
             MusicHandler::new(sender.clone(), PlayerctlNowPlayingProvider),
         )
-        .register("skip", SkipHandler::new(sender, PlayerctlSkipProvider));
+        .register(
+            "skip",
+            CommandPipeline::new(SkipHandler::new(sender, PlayerctlSkipProvider))
+                .with(RequireRole::new(Role::Vip)),
+        );
     let commands = CommandPipeline::new(commands).with(CommandLogging);
     let chat = ChatRouter::new(PlainMessageHandler, commands);
     let rewards = RewardRouter::new(UnknownRewardHandler);
