@@ -25,9 +25,6 @@ impl CommandMiddleware for RequireRole {
             }
 
             debug!(
-                command = request.command.name(),
-                author_id = %request.message.author.id,
-                author = %request.message.author.display_name,
                 required_role = ?self.minimum,
                 actual_role = ?request.message.author_role,
                 "command rejected: insufficient role"
@@ -56,12 +53,7 @@ impl CommandMiddleware for RequireUsers {
                 return next.run(request).await;
             }
 
-            debug!(
-                command = request.command.name(),
-                author_id = %request.message.author.id,
-                author = %request.message.author.display_name,
-                "command rejected: user is not allowed"
-            );
+            debug!("command rejected: user is not allowed");
             Ok(())
         })
     }

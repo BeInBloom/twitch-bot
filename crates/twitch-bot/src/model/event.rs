@@ -9,7 +9,6 @@ pub struct User {
 #[derive(Debug, Clone)]
 pub struct ChatMessage {
     pub author: User,
-    #[allow(dead_code, reason = "read when role middleware is wired")]
     pub author_role: Role,
     pub target: ChatTarget,
     pub text: String,

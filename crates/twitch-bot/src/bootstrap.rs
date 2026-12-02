@@ -4,12 +4,13 @@ use crate::{
         twitch::{TwitchChatSink, start_events},
     },
     app::{
-        dispatch::{ChatRouter, CommandRouter, EventRouter, RewardRouter},
+        dispatch::{ChatRouter, CommandPipeline, CommandRouter, EventRouter, RewardRouter},
         handlers::{
             PlainMessageHandler,
             commands::{MusicHandler, SkipHandler, UnknownCommandHandler},
             rewards::UnknownRewardHandler,
         },
+        middleware::CommandLogging,
     },
     config::ConfigFile,
     model::UserId,
@@ -55,6 +56,7 @@ pub(crate) async fn run() -> anyhow::Result<()> {
             MusicHandler::new(sender.clone(), PlayerctlNowPlayingProvider),
         )
         .register("skip", SkipHandler::new(sender, PlayerctlSkipProvider));
+    let commands = CommandPipeline::new(commands).with(CommandLogging);
     let chat = ChatRouter::new(PlainMessageHandler, commands);
     let rewards = RewardRouter::new(UnknownRewardHandler);
     let router = EventRouter::new(chat, rewards);

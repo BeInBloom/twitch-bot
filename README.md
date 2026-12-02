@@ -149,7 +149,11 @@ let commands = CommandPipeline::new(router)
     ]));
 ```
 
-`RequireRole` uses the ordered hierarchy `Viewer < Subscriber < Vip < Moderator < Broadcaster` and allows the selected role or any higher role. `RequireUsers` compares stable Twitch user IDs, not display names, so a separate instance can represent a custom group. Multiple access middleware combine with logical AND. Access denials are logged at `debug` and do not send a chat response. Rules are currently wired in `bootstrap.rs`; the built-in commands remain public until a pipeline is added there.
+`RequireRole` uses the ordered hierarchy `Viewer < Subscriber < Vip < Moderator < Broadcaster` and allows the selected role or any higher role. `RequireUsers` compares stable Twitch user IDs, not display names, so a separate instance can represent a custom group. Multiple access middleware combine with logical AND. Access denials are logged at `debug` and do not send a chat response. Rules are currently wired in `bootstrap.rs`; the built-in commands remain public until access middleware is added there.
+
+### Command logging
+
+`CommandLogging` is installed globally around the command router in `bootstrap.rs`. It opens a `command` span with `name`, `args`, `author_id`, `author` and `role`, then logs `handling command` and `command pipeline finished` at `debug`. Nested access and unknown-command logs inherit this span and only add event-specific fields instead of repeating the author and command. For commands that reply, the finish event happens after the message sink completes. Handler errors and timeouts remain centralized in `Consumer`; plain-message, reward and technical SDK logs stay in their own components.
 
 ### Adding a reward
 
